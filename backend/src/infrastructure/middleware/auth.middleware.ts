@@ -18,11 +18,11 @@ const devBypass: RequestHandler = (_req, _res, next) => {
   next();
 };
 
-const prodAuth = auth({
-  audience: env.auth0.audience,
-  issuerBaseURL: `https://${env.auth0.domain}/`,
-  tokenSigningAlg: 'RS256',
-});
-
 export const checkJwt: RequestHandler =
-  process.env.SKIP_AUTH === 'true' ? devBypass : prodAuth;
+  process.env.SKIP_AUTH === 'true'
+    ? devBypass
+    : auth({
+        audience: env.auth0.audience,
+        issuerBaseURL: `https://${env.auth0.domain}/`,
+        tokenSigningAlg: 'RS256',
+      });

@@ -1,28 +1,16 @@
 import { useEffect } from 'react';
-import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
+import { Auth0Provider } from '@auth0/auth0-react';
 import { DashboardPage } from './pages/DashboardPage';
 import { setupAxiosInterceptors } from './services/api';
+import { useAppAuth } from './hooks/useAppAuth';
 
-/**
- * AppContent — componente interno que vive DENTRO del Auth0Provider.
- * Desde aquí podemos usar useAuth0() para registrar el interceptor de Axios
- * con el getter de token y mostrar el estado de autenticación.
- */
 function AppContent() {
-  const { isLoading, isAuthenticated, loginWithRedirect, getAccessTokenSilently } = useAuth0();
+  const { isLoading, isAuthenticated, getToken } = useAppAuth();
 
-  // Registrar interceptor de Axios con el getter de token
-  // El interceptor inyecta el Bearer token en cada request automáticamente
   useEffect(() => {
-    const cleanup = setupAxiosInterceptors(() =>
-      getAccessTokenSilently({
-        authorizationParams: {
-          audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-        },
-      })
-    );
+    const cleanup = setupAxiosInterceptors(getToken);
     return cleanup;
-  }, [getAccessTokenSilently]);
+  }, [getToken]);
 
   if (isLoading) {
     return (
@@ -44,12 +32,6 @@ function AppContent() {
           <p className="text-gray-400 mb-8">
             Monitoreo de energía solar en tiempo real. Inicia sesión para acceder al dashboard.
           </p>
-          <button
-            onClick={() => loginWithRedirect()}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-8 py-3 rounded-xl transition-colors text-lg"
-          >
-            Iniciar sesión con Auth0
-          </button>
         </div>
       </div>
     );
@@ -58,16 +40,11 @@ function AppContent() {
   return <DashboardPage />;
 }
 
-/**
- * App — componente raíz.
- * Configura Auth0Provider con las variables de entorno.
- * Auth0Provider debe envolver TODA la aplicación para que useAuth0() funcione en cualquier nivel.
- */
 export default function App() {
   return (
     <Auth0Provider
-      domain={import.meta.env.VITE_AUTH0_DOMAIN}
-      clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
+      domain={import.meta.env.VITE_AUTH0_DOMAIN || 'demo.placeholder.auth0.com'}
+      clientId={import.meta.env.VITE_AUTH0_CLIENT_ID || 'demo-client-id'}
       authorizationParams={{
         redirect_uri: import.meta.env.VITE_AUTH0_REDIRECT_URI || window.location.origin,
         audience: import.meta.env.VITE_AUTH0_AUDIENCE,

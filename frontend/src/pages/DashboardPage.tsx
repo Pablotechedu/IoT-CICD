@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useState, useRef } from 'react';
-import { useAuth0 } from '@auth0/auth0-react';
+import { useAppAuth } from '../hooks/useAppAuth';
 import { LineChartRealTime } from '../components/charts/LineChartRealTime';
 import { BarChartHistorico } from '../components/charts/BarChartHistorico';
 import { DonutChartEstado } from '../components/charts/DonutChartEstado';
@@ -17,7 +17,7 @@ import type { LogFilters, Nodo } from '../types';
  * 3. Reactividad automática de las gráficas via Zustand.
  */
 export function DashboardPage() {
-  const { getAccessTokenSilently, user, logout } = useAuth0();
+  const { getToken, user, logout } = useAppAuth();
   const {
     nodos, setNodos,
     nodoSeleccionado, setNodoSeleccionado,
@@ -34,12 +34,8 @@ export function DashboardPage() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
-    getAccessTokenSilently({
-      authorizationParams: { audience: import.meta.env.VITE_AUTH0_AUDIENCE },
-    })
-      .then(setAccessToken)
-      .catch(console.error);
-  }, [getAccessTokenSilently]);
+    getToken().then(setAccessToken).catch(console.error);
+  }, [getToken]);
 
   // Inicializar Socket.io con el token — el hook maneja toda la lógica
   useSocket(accessToken);

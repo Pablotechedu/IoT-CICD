@@ -25,7 +25,7 @@ export function useSocket(accessToken: string | null) {
   useEffect(() => {
     if (!accessToken) return;
 
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 
     // Conectar con el token JWT en el handshake
     const socket = io(socketUrl, {
@@ -87,6 +87,4 @@ export function useSocket(accessToken: string | null) {
       console.log('[Socket.io] Conexión cerrada (cleanup)');
     };
   }, [accessToken, addMetricaReciente, addAlertaCritica, setEstadoNodos]);
-
-  return socketRef.current;
 }

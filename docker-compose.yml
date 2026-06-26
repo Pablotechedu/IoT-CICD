@@ -1,0 +1,82 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-iot_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-iot_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-iot_dashboard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-iot_user} -d ${POSTGRES_DB:-iot_dashboard}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER:-iot_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-iot_pass}
+      DB_NAME: ${POSTGRES_DB:-iot_dashboard}
+      PORT: 3001
+      SKIP_AUTH: "true"
+      FRONTEND_URL: http://localhost:8080
+    networks:
+      - backend-net
+      - frontend-net
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  simulator:
+    build:
+      context: ./backend
+      dockerfile: simulator/Dockerfile
+    environment:
+      API_BASE_URL: http://backend:3001
+      SKIP_AUTH: "true"
+      NODO_IDS: "a1b2c3d4-e5f6-0001-0001-000000000001,a1b2c3d4-e5f6-0001-0001-000000000002,a1b2c3d4-e5f6-0001-0001-000000000003,a1b2c3d4-e5f6-0001-0001-000000000004"
+    networks:
+      - backend-net
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_DEMO_MODE: "true"
+        VITE_API_BASE_URL: "/"
+        VITE_SOCKET_URL: ""
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    networks:
+      - frontend-net
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  frontend-net:
+    driver: bridge
+  backend-net:
+    driver: bridge
+
+volumes:
+  pgdata:

@@ -44,4 +44,7 @@ export interface INodoRepository {
 
   /** Crea y persiste un nuevo nodo. Retorna el nodo creado con su ID generado. */
   create(data: CreateNodoDto): Promise<Nodo>;
+
+  /** Elimina un nodo por su UUID. */
+  delete(id: string): Promise<void>;
 }
